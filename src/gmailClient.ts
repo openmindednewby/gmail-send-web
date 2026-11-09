@@ -7,6 +7,7 @@ import { buildMimeMessage } from './mime';
 
 const SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 const UNAUTHORIZED = 401;
+const UNKNOWN_OUTCOME_TEXT = 'The mail may have been sent; check the Gmail Sent folder before retrying';
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 const DEFAULT_SCRIPT_TIMEOUT_MS = 15_000;
 const DEFAULT_SIGN_IN_TIMEOUT_MS = 180_000;
@@ -42,11 +43,16 @@ function parseBody(text: string): GmailReplyBody {
   }
 }
 
+function unknownOutcome(): GmailSendError {
+  return new GmailSendError(GmailErrorKind.UnknownOutcome, UNKNOWN_OUTCOME_TEXT);
+}
+
 async function postRaw(raw: string, token: string, timeoutMs: number): Promise<GmailReply> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response: Response | undefined;
   try {
-    const response = await fetch(SEND_URL, {
+    response = await fetch(SEND_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ raw }),
@@ -55,6 +61,9 @@ async function postRaw(raw: string, token: string, timeoutMs: number): Promise<G
     const text = await response.text();
     return { ok: response.ok, status: response.status, body: parseBody(text) };
   } catch {
+    if (response !== undefined || controller.signal.aborted) {
+      throw unknownOutcome();
+    }
     throw new GmailSendError(GmailErrorKind.Network, 'Could not reach Gmail');
   } finally {
     clearTimeout(timer);
@@ -66,9 +75,12 @@ function resultOf(reply: GmailReply, tokens: GoogleTokenSource): MailSendResult 
     tokens.forget();
     throw new GmailSendError(GmailErrorKind.SignInExpired, 'The Google sign-in has expired', reply.status);
   }
-  if (!reply.ok || reply.body.id === undefined) {
+  if (!reply.ok) {
     const reason = reply.body.error?.message ?? 'no reason given';
     throw new GmailSendError(GmailErrorKind.Rejected, `Gmail rejected the message: ${reason}`, reply.status);
+  }
+  if (reply.body.id === undefined) {
+    throw unknownOutcome();
   }
   return { messageId: reply.body.id };
 }
