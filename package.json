@@ -1,6 +1,6 @@
 {
   "name": "@dloizides/gmail-send-web",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Send email from the browser through the signed-in user's Gmail: RFC 2047 MIME building, Google Identity sign-in limited to gmail.send, a time limit on every call and typed errors.",
   "keywords": [
     "gmail",
