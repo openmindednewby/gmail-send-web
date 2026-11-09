@@ -30,8 +30,8 @@ Create an OAuth client of type Web application in Google Cloud and list your ori
 - `SignInExpired`: Gmail answered 401, or the sign-in was closed or ran out of time. Sending again signs in afresh.
 - `PopupBlocked`: the browser blocked the Google popup.
 - `Rejected`: Google refused it or an address is invalid. `status` holds the HTTP code when there is one.
-- `Network`: Google could not be reached, so the mail was not sent. Send again.
-- `UnknownOutcome`: the request timed out, or the reply was unreadable or had no message id. The mail may have been sent, so check the Gmail Sent folder before retrying.
+- `Network`: the Google sign-in script could not be loaded, so nothing was sent. Send again.
+- `UnknownOutcome`: the send request failed or timed out, Gmail answered 5xx, or the reply was unreadable or had no message id. The mail may have been sent, so check the Gmail Sent folder before retrying.
 
 ## Limits
 

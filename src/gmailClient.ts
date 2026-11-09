@@ -7,6 +7,7 @@ import { buildMimeMessage } from './mime';
 
 const SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 const UNAUTHORIZED = 401;
+const FIRST_SERVER_ERROR = 500;
 const UNKNOWN_OUTCOME_TEXT = 'The mail may have been sent; check the Gmail Sent folder before retrying';
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 const DEFAULT_SCRIPT_TIMEOUT_MS = 15_000;
@@ -50,9 +51,8 @@ function unknownOutcome(): GmailSendError {
 async function postRaw(raw: string, token: string, timeoutMs: number): Promise<GmailReply> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let response: Response | undefined;
   try {
-    response = await fetch(SEND_URL, {
+    const response = await fetch(SEND_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ raw }),
@@ -61,10 +61,7 @@ async function postRaw(raw: string, token: string, timeoutMs: number): Promise<G
     const text = await response.text();
     return { ok: response.ok, status: response.status, body: parseBody(text) };
   } catch {
-    if (response !== undefined || controller.signal.aborted) {
-      throw unknownOutcome();
-    }
-    throw new GmailSendError(GmailErrorKind.Network, 'Could not reach Gmail');
+    throw unknownOutcome();
   } finally {
     clearTimeout(timer);
   }
@@ -74,6 +71,9 @@ function resultOf(reply: GmailReply, tokens: GoogleTokenSource): MailSendResult 
   if (reply.status === UNAUTHORIZED) {
     tokens.forget();
     throw new GmailSendError(GmailErrorKind.SignInExpired, 'The Google sign-in has expired', reply.status);
+  }
+  if (reply.status >= FIRST_SERVER_ERROR) {
+    throw unknownOutcome();
   }
   if (!reply.ok) {
     const reason = reply.body.error?.message ?? 'no reason given';
