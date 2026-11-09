@@ -3,4 +3,5 @@ export const enum GmailErrorKind {
   PopupBlocked = 'popup-blocked',
   Rejected = 'rejected',
   Network = 'network',
+  UnknownOutcome = 'unknown-outcome',
 }

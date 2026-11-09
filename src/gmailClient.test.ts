@@ -55,12 +55,13 @@ describe('createGmailSender send', () => {
   it('with a message, sends it as url-safe base64 of the MIME text', async () => {
     installFakeGoogle();
     const fetchFake = installFetch(jsonReply(200, { id: 'm' }));
+    const subject = 'Quarterly statement';
 
-    await createGmailSender({ clientId: 'c' }).send(message);
+    await createGmailSender({ clientId: 'c' }).send({ ...message, subject });
 
     const raw = sentRaw(fetchFake);
     expect(raw).not.toMatch(/[+/=]/);
-    expect(Buffer.from(raw, 'base64url').toString('utf8')).toContain('Subject: Invoice\r\n');
+    expect(Buffer.from(raw, 'base64url').toString('utf8')).toContain('Subject: Quarterly statement\r\n');
   });
 
   it('with a live token, a second send does not ask Google again', async () => {
@@ -155,22 +156,29 @@ describe('createGmailSender script loading', () => {
     expect(scripts[0]?.src).toBe('https://accounts.google.com/gsi/client');
   });
 
-  it('with the script failing to load, gives a network error and the next send tries again', async () => {
+  it('with the script failing to load, gives a network error and removes the failed script', async () => {
+    const scripts = installFakeDocument();
+    const sending = failure(createGmailSender({ clientId: 'c' }).send(message));
+    await vi.advanceTimersByTimeAsync(0);
+
+    scripts[0]?.onerror?.();
+
+    expect((await sending).kind).toBe(GmailErrorKind.Network);
+    expect(scripts[0]?.remove).toHaveBeenCalled();
+  });
+
+  it('after the script failed to load, the next send loads it again', async () => {
     const scripts = installFakeDocument();
     const sender = createGmailSender({ clientId: 'c' });
     const first = failure(sender.send(message));
     await vi.advanceTimersByTimeAsync(0);
     scripts[0]?.onerror?.();
-    const error = await first;
+    await first;
 
-    const second = failure(sender.send(message));
-
+    void failure(sender.send(message));
     await vi.advanceTimersByTimeAsync(0);
-    scripts[1]?.onerror?.();
-    await second;
-    expect(error.kind).toBe(GmailErrorKind.Network);
+
     expect(scripts).toHaveLength(2);
-    expect(scripts[0]?.remove).toHaveBeenCalled();
   });
 
   it('with the script never answering, gives a network error at its time limit', async () => {

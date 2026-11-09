@@ -64,16 +64,24 @@ describe('createGmailSender sign-in errors', () => {
 });
 
 describe('createGmailSender request errors', () => {
-  it('with Gmail answering 401, gives expired sign-in and the next send asks for a new token', async () => {
+  it('with Gmail answering 401, gives expired sign-in', async () => {
+    installFakeGoogle(['stale']);
+    installFetch(jsonReply(401, {}));
+
+    const error = await failure(createGmailSender({ clientId: 'c' }).send(message));
+
+    expect(error.kind).toBe(GmailErrorKind.SignInExpired);
+  });
+
+  it('after Gmail answered 401, the next send asks for a new token', async () => {
     const google = installFakeGoogle(['stale', 'fresh']);
     const fetchFake = installFetch(jsonReply(401, {}), jsonReply(200, { id: 'm' }));
     const sender = createGmailSender({ clientId: 'c' });
-    const error = await failure(sender.send(message));
+    await failure(sender.send(message));
 
     await sender.send(message);
 
     const init = fetchFake.mock.calls[1]?.[1] as { headers: Record<string, string> };
-    expect(error.kind).toBe(GmailErrorKind.SignInExpired);
     expect(google.requestAccessToken).toHaveBeenCalledTimes(2);
     expect(init.headers['Authorization']).toBe('Bearer fresh');
   });
@@ -99,13 +107,33 @@ describe('createGmailSender request errors', () => {
     expect(error.status).toBe(502);
   });
 
-  it('with a 200 reply that has no id, is rejected', async () => {
+  it('with a 200 reply that has no id, reports an unknown outcome pointing to the Sent folder', async () => {
     installFakeGoogle();
     installFetch(jsonReply(200, {}));
 
     const error = await failure(createGmailSender({ clientId: 'c' }).send(message));
 
+    expect(error.kind).toBe(GmailErrorKind.UnknownOutcome);
+    expect(error.message).toContain('Sent folder');
+  });
+
+  it('with the reply body failing to read, reports an unknown outcome', async () => {
+    installFakeGoogle();
+    installFetch({ ok: true, status: 200, text: () => Promise.reject(new TypeError('connection lost')) });
+
+    const error = await failure(createGmailSender({ clientId: 'c' }).send(message));
+
+    expect(error.kind).toBe(GmailErrorKind.UnknownOutcome);
+  });
+
+  it('with a 400 reply that has no id, stays rejected', async () => {
+    installFakeGoogle();
+    installFetch(jsonReply(400, {}));
+
+    const error = await failure(createGmailSender({ clientId: 'c' }).send(message));
+
     expect(error.kind).toBe(GmailErrorKind.Rejected);
+    expect(error.status).toBe(400);
   });
 
   it('with fetch failing, gives a network error', async () => {
@@ -117,7 +145,7 @@ describe('createGmailSender request errors', () => {
     expect(error.kind).toBe(GmailErrorKind.Network);
   });
 
-  it('with Gmail never answering, aborts at the time limit with a network error', async () => {
+  it('with Gmail never answering, aborts at the time limit and reports an unknown outcome', async () => {
     installFakeGoogle();
     const fetchFake = installHangingFetch();
     const sending = failure(createGmailSender({ clientId: 'c', requestTimeoutMs: 1200 }).send(message));
@@ -129,6 +157,6 @@ describe('createGmailSender request errors', () => {
 
     expect(abortedEarly).toBe(false);
     expect(signal.aborted).toBe(true);
-    expect((await sending).kind).toBe(GmailErrorKind.Network);
+    expect((await sending).kind).toBe(GmailErrorKind.UnknownOutcome);
   });
 });
