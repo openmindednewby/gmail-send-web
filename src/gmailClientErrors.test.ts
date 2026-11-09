@@ -97,14 +97,23 @@ describe('createGmailSender request errors', () => {
     expect(error.message).toContain('Daily limit exceeded');
   });
 
-  it('with a reply that is not JSON, is rejected with its status', async () => {
+  it('with a 502 reply, reports an unknown outcome', async () => {
     installFakeGoogle();
     installFetch({ ok: false, status: 502, text: () => Promise.resolve('<html>') });
 
     const error = await failure(createGmailSender({ clientId: 'c' }).send(message));
 
+    expect(error.kind).toBe(GmailErrorKind.UnknownOutcome);
+  });
+
+  it('with a 400 reply that is not JSON, stays rejected with its status', async () => {
+    installFakeGoogle();
+    installFetch({ ok: false, status: 400, text: () => Promise.resolve('<html>') });
+
+    const error = await failure(createGmailSender({ clientId: 'c' }).send(message));
+
     expect(error.kind).toBe(GmailErrorKind.Rejected);
-    expect(error.status).toBe(502);
+    expect(error.status).toBe(400);
   });
 
   it('with a 200 reply that has no id, reports an unknown outcome pointing to the Sent folder', async () => {
@@ -136,13 +145,13 @@ describe('createGmailSender request errors', () => {
     expect(error.status).toBe(400);
   });
 
-  it('with fetch failing, gives a network error', async () => {
+  it('with fetch failing, reports an unknown outcome', async () => {
     installFakeGoogle();
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
 
     const error = await failure(createGmailSender({ clientId: 'c' }).send(message));
 
-    expect(error.kind).toBe(GmailErrorKind.Network);
+    expect(error.kind).toBe(GmailErrorKind.UnknownOutcome);
   });
 
   it('with Gmail never answering, aborts at the time limit and reports an unknown outcome', async () => {
