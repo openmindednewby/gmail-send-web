@@ -20,6 +20,16 @@ export interface GmailSenderOptions {
   signInTimeoutMs?: number;
 }
 
+export interface GmailApiSenderOptions {
+  getToken: () => Promise<string>;
+  forgetToken: () => void;
+  requestTimeoutMs?: number;
+}
+
+export interface GmailApiSender {
+  send: (message: MailMessage) => Promise<MailSendResult>;
+}
+
 export interface GmailSender {
   prepare: () => Promise<void>;
   send: (message: MailMessage) => Promise<MailSendResult>;
@@ -67,9 +77,9 @@ async function postRaw(raw: string, token: string, timeoutMs: number): Promise<G
   }
 }
 
-function resultOf(reply: GmailReply, tokens: GoogleTokenSource): MailSendResult {
+function resultOf(reply: GmailReply, forgetToken: () => void): MailSendResult {
   if (reply.status === UNAUTHORIZED) {
-    tokens.forget();
+    forgetToken();
     throw new GmailSendError(GmailErrorKind.SignInExpired, 'The Google sign-in has expired', reply.status);
   }
   if (reply.status >= FIRST_SERVER_ERROR) {
@@ -85,19 +95,28 @@ function resultOf(reply: GmailReply, tokens: GoogleTokenSource): MailSendResult 
   return { messageId: reply.body.id };
 }
 
+/** Creates a sender over a caller-supplied token, for Node or any host without the Google Identity script. */
+export function createGmailApiSender(options: GmailApiSenderOptions): GmailApiSender {
+  const requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+  return {
+    send: async (message): Promise<MailSendResult> => {
+      const raw = asciiToBase64Url(buildMimeMessage(message));
+      const token = await options.getToken();
+      return resultOf(await postRaw(raw, token, requestTimeoutMs), options.forgetToken);
+    },
+  };
+}
+
 /** Creates a sender that signs in with only the gmail.send scope and keeps its token in memory. */
 export function createGmailSender(options: GmailSenderOptions): GmailSender {
-  const requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   const tokens = new GoogleTokenSource(options.clientId, {
     scriptTimeoutMs: options.scriptTimeoutMs ?? DEFAULT_SCRIPT_TIMEOUT_MS,
     signInTimeoutMs: options.signInTimeoutMs ?? DEFAULT_SIGN_IN_TIMEOUT_MS,
   });
-  return {
-    prepare: () => tokens.prepare(),
-    send: async (message): Promise<MailSendResult> => {
-      const raw = asciiToBase64Url(buildMimeMessage(message));
-      const token = await tokens.getToken();
-      return resultOf(await postRaw(raw, token, requestTimeoutMs), tokens);
-    },
-  };
+  const api = createGmailApiSender({
+    getToken: () => tokens.getToken(),
+    forgetToken: () => tokens.forget(),
+    requestTimeoutMs: options.requestTimeoutMs,
+  });
+  return { prepare: () => tokens.prepare(), send: api.send };
 }

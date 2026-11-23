@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- `createGmailApiSender({ getToken, forgetToken })`: the same Gmail send, time limit and error kinds as `createGmailSender`, over a token the caller supplies, with no browser dependency (Node CLIs). `createGmailSender` now runs on it.
+- `toGmailMessage`: converts a message with plain-string addresses and one attachment (`PlainMailMessage`) to `MailMessage`.
+
 ## 0.1.0
 
 - `buildMimeMessage`: ASCII message text with RFC 2047 subject and names, RFC 2231 filenames, base64 body and attachments, CRLF line ends. Line breaks in header values cannot add headers.
