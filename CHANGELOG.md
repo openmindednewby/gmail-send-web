@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `createGmailReader({ clientId, mailbox })`: reads messages from given senders or to given recipients since a date, with their PDF, JPG and PNG attachments, through a `gmail.readonly` sign-in of its own.
+- `createGmailReader({ clientId, mailbox })`: reads messages from given senders or to given recipients since a date, with their PDF, JPG and PNG attachments, through a `gmail.readonly` sign-in of its own. A file that cannot be downloaded is named in `failedAttachments`, and one bad message does not stop the rest.
 - Sign-in no longer adds permissions granted earlier to a new token (`include_granted_scopes: false`), so the sender's token covers `gmail.send` only.
 
 ## 0.2.0

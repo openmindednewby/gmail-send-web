@@ -8,4 +8,4 @@ export type { MailAddress, MailAttachment, MailMessage, MailSendResult } from '.
 export { buildMimeMessage } from './mime';
 export { toGmailMessage } from './plainMail';
 export type { PlainMailAttachment, PlainMailMessage } from './plainMail';
-export type { GmailSearch, ReceivedAttachment, ReceivedMessage } from './readerTypes';
+export type { FailedAttachment, GmailSearch, ReceivedAttachment, ReceivedMessage } from './readerTypes';

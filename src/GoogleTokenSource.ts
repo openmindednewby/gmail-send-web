@@ -35,6 +35,14 @@ export interface GoogleAccessRequest {
   loginHint?: string;
 }
 
+function isLive(token: CachedToken): boolean {
+  return Date.now() < token.expiresAt;
+}
+
+function sessionEnded(): GmailSendError {
+  return new GmailSendError(GmailErrorKind.SignInExpired, 'The Google sign-in has expired');
+}
+
 function errorKindOf(type: string): GmailErrorKind {
   if (type === 'popup_failed_to_open') {
     return GmailErrorKind.PopupBlocked;
@@ -60,13 +68,22 @@ export class GoogleTokenSource {
   }
 
   getToken(): Promise<string> {
-    if (this.token !== null && Date.now() < this.token.expiresAt) {
+    if (this.token !== null && isLive(this.token)) {
       return Promise.resolve(this.token.value);
     }
     this.inFlight ??= this.requestToken().finally(() => {
       this.inFlight = null;
     });
     return this.inFlight;
+  }
+
+  startSession(): Promise<string> {
+    return this.token === null || isLive(this.token) ? this.getToken() : Promise.reject(sessionEnded());
+  }
+
+  sameSession(token: string): Promise<string> {
+    const stillOpen = this.token !== null && this.token.value === token && isLive(this.token);
+    return stillOpen ? Promise.resolve(token) : Promise.reject(sessionEnded());
   }
 
   forget(): void {

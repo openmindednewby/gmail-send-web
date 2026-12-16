@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAddress } from './gmailParts';
+import { parseAddress, usableTypeOf } from './gmailParts';
 
 describe('parseAddress', () => {
   it.each([
@@ -10,5 +10,13 @@ describe('parseAddress', () => {
     const address = parseAddress(header);
 
     expect(address).toEqual(expected);
+  });
+});
+
+describe('usableTypeOf', () => {
+  it('AC-21 with image/jpg and a name without an extension, gives image/jpeg', () => {
+    const type = usableTypeOf({ mimeType: 'image/jpg', filename: 'photo', body: { attachmentId: 'a', size: 3 } });
+
+    expect(type).toBe('image/jpeg');
   });
 });

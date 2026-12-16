@@ -11,11 +11,14 @@ export interface ReceivedAttachment extends MailAttachment {
   inline: boolean;
 }
 
+export type FailedAttachment = Omit<ReceivedAttachment, 'bytes'>;
+
 export interface ReceivedMessage {
   id: string;
   sender: MailAddress;
   subject: string;
   receivedAt: Date;
   attachments: readonly ReceivedAttachment[];
+  failedAttachments: readonly FailedAttachment[];
   hasUsableAttachment: boolean;
 }

@@ -23,6 +23,10 @@ interface GmailReply {
   body: unknown;
 }
 
+function headersFor(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+}
+
 function parseBody(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
@@ -41,16 +45,18 @@ export class GmailRequests {
     private readonly failures: GmailFailureTexts,
   ) {}
 
-  get<T>(path: string): Promise<Partial<T>> {
-    return this.call<T>(path, { method: 'GET' });
+  get<T>(path: string, extraTimeoutMs = 0): Promise<Partial<T>> {
+    return this.call<T>(path, { method: 'GET' }, extraTimeoutMs);
   }
 
   post<T>(path: string, body: unknown): Promise<Partial<T>> {
     return this.call<T>(path, { method: 'POST', body: JSON.stringify(body) });
   }
 
-  private async call<T>(path: string, init: RequestInit): Promise<Partial<T>> {
-    const { ok, status, body } = await this.fetchReply(path, init, await this.access.getToken());
+  private async call<T>(path: string, init: RequestInit, extraTimeoutMs = 0): Promise<Partial<T>> {
+    const token = await this.access.getToken();
+    const timeoutMs = (this.access.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS) + extraTimeoutMs;
+    const { ok, status, body } = await this.fetchReply(path, { ...init, headers: headersFor(token) }, timeoutMs);
     if (status === UNAUTHORIZED) {
       this.access.forgetToken();
       throw new GmailSendError(GmailErrorKind.SignInExpired, 'The Google sign-in has expired', status);
@@ -67,15 +73,11 @@ export class GmailRequests {
     return body as Partial<T>;
   }
 
-  private async fetchReply(path: string, init: RequestInit, token: string): Promise<GmailReply> {
+  private async fetchReply(path: string, init: RequestInit, timeoutMs: number): Promise<GmailReply> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.access.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetch(`${MAILBOX_URL}${path}`, {
-        ...init,
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        signal: controller.signal,
-      });
+      const response = await fetch(`${MAILBOX_URL}${path}`, { ...init, signal: controller.signal });
       const text = await response.text();
       return { ok: response.ok, status: response.status, body: parseBody(text) };
     } catch {

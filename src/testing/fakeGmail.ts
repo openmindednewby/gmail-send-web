@@ -38,8 +38,14 @@ export function base64Url(content: string | Uint8Array): string {
   return Buffer.from(content).toString('base64url');
 }
 
-export function filePart(partId: string, filename: string, mimeType: string, attachmentId = `att-${partId}`): FakePart {
-  return { partId, filename, mimeType, body: { attachmentId, size: 3 } };
+export function filePart(
+  partId: string,
+  filename: string,
+  mimeType: string,
+  attachmentId = `att-${partId}`,
+  size = 3,
+): FakePart {
+  return { partId, filename, mimeType, body: { attachmentId, size } };
 }
 
 export function mail(id: string, parts: FakePart[]): FakeMail {
@@ -96,10 +102,13 @@ export function installFakeGmail(setup: Partial<FakeGmail> = {}): FakeGmail {
   };
   vi.stubGlobal(
     'fetch',
-    vi.fn((address: string, init: { headers: Record<string, string> }) => {
+    vi.fn((address: string, init: { headers: Record<string, string>; signal: AbortSignal }) => {
       const url = new URL(address);
       gmail.calls.push({ url, authorization: init.headers['Authorization'] ?? '' });
-      return Promise.resolve().then(() => answer(gmail, url));
+      const aborted = new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+      return Promise.race([Promise.resolve().then(() => answer(gmail, url)), aborted]);
     }),
   );
   return gmail;

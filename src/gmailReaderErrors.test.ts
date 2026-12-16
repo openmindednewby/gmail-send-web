@@ -76,9 +76,7 @@ describe('createGmailReader read failures', () => {
   it.each([
     ['a 503 list', '/messages', (): unknown => jsonReply(503, {})],
     ['an unreadable list', '/messages', (): unknown => ({ ok: true, status: 200, text: () => Promise.resolve('<p>') })],
-    ['an attachment without data', '/messages/m1/attachments/att-1', (): unknown => jsonReply(200, { size: 3 })],
-    ['a damaged attachment', '/messages/m1/attachments/att-1', (): unknown => jsonReply(200, { data: '*' })],
-  ])('AC-23 with %s, gives Network instead of an empty or broken result', async (_name, path, reply) => {
+  ])('AC-23 with %s, gives Network instead of an empty result', async (_name, path, reply) => {
     installFakeGoogle();
     installFakeGmail({ mails, replyTo: { [path]: reply } });
     const kept: ReceivedMessage[] = [];

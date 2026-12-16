@@ -46,12 +46,27 @@ describe('createGmailReader sign-in', () => {
     expect(init.headers['Authorization']).toBe('Bearer send-token');
   });
 
-  it('AC-20 with a token granted, reads without writing to browser storage or cookies', async () => {
+  it('AC-20 with a token granted, reads without touching browser storage, IndexedDB or cookies', async () => {
     installFakeGoogle(['secret-token']);
     const gmail = installFakeGmail({ mails: [mail('m1', [])] });
     const write = vi.fn();
-    vi.stubGlobal('localStorage', { setItem: write });
-    vi.stubGlobal('sessionStorage', { setItem: write });
+    const storage = (): object =>
+      new Proxy(
+        { setItem: write },
+        {
+          set: (_target, name, value) => {
+            write(name, value);
+            return true;
+          },
+          defineProperty: (_target, name) => {
+            write(name);
+            return true;
+          },
+        },
+      );
+    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('sessionStorage', storage());
+    vi.stubGlobal('indexedDB', { open: write });
     vi.stubGlobal('document', {
       set cookie(value: string) {
         write(value);
@@ -137,6 +152,7 @@ describe('createGmailReader read', () => {
         subject: 'Subject m1',
         receivedAt: new Date(1794000000000),
         hasUsableAttachment: true,
+        failedAttachments: [],
         attachments: [
           { partId: '1', filename: 'bill.pdf', contentType: 'application/pdf', inline: false, bytes },
           { partId: '2', filename: 'IMG_1.JPG', contentType: 'image/jpeg', inline: false, bytes: Uint8Array.of(7) },
@@ -182,6 +198,7 @@ describe('createGmailReader read', () => {
         receivedAt: new Date(1794000000000),
         hasUsableAttachment: false,
         attachments: [],
+        failedAttachments: [],
       },
     ]);
     expect(gmail.calls).toHaveLength(2);
@@ -211,6 +228,19 @@ describe('createGmailReader read', () => {
     expect(received.map(({ id }) => id)).toEqual(['m1', 'm2', 'm3']);
     expect(listCalls.map(({ url }) => url.searchParams.get('pageToken'))).toEqual([null, '1', '2']);
     expect(new Set(listCalls.map(({ url }) => url.searchParams.get('q'))).size).toBe(1);
+  });
+
+  it('AC-19 with 500 senders, searches in several requests and reads a mail found by each only once', async () => {
+    const senders = Array.from({ length: 500 }, (_, index) => `billing${index}@supplier.example`);
+    installFakeGoogle();
+    const gmail = installFakeGmail({ mails: [mail('m1', []), mail('m2', [])] });
+
+    const received = await readInto([], createGmailReader({ clientId: 'c' }).read({ ...search, senders }));
+
+    const listCalls = gmail.calls.filter(({ url }) => url.pathname.endsWith('/messages'));
+    expect(received.map(({ id }) => id)).toEqual(['m1', 'm2']);
+    expect(listCalls.length).toBeGreaterThan(1);
+    expect(gmail.calls).toHaveLength(listCalls.length + 2);
   });
 
   it('AC-11 with the same mail read twice under new attachment ids, gives the same identity', async () => {

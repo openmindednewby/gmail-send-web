@@ -39,8 +39,11 @@ for await (const message of reader.read({
 - The reader asks for `gmail.readonly` only and the sender for `gmail.send` only. Each has its own sign-in, and neither token carries the other's permission.
 - `mailbox` is a hint: the user can still pick another account, so compare it with `signedInMailbox()`.
 - `senders` and `recipients` take full addresses. Anything else, or no address at all, is refused before sign-in. Spam and trash are not searched.
-- Messages arrive one at a time, so what you saved stays when a later one fails.
-- `attachments` holds PDF, JPG and PNG files. `hasUsableAttachment` is false when there are none.
+- Long address lists are searched in several requests. A message found by more than one is given once.
+- Messages arrive one at a time, so what you saved stays when a later one fails. One unreadable message does not stop the rest: `read` goes on and rejects at the end. Three in a row, a refusal for quota or permission, or an expired sign-in stop it at once.
+- `failedAttachments` names files that could not be downloaded. Their message is still given, so do not record it as collected; read again to retry. The download time limit grows with the file size.
+- `read` never signs in again once the sign-in has expired: it rejects with `SignInExpired`. Call `signedInMailbox()` from the next click, which signs in, then compare the mailbox again.
+- `attachments` holds PDF, JPG and PNG files. `hasUsableAttachment` is false when the message has none, failed ones included.
 - `message.id` plus `attachment.partId` identifies a file across reads. `inline` marks a picture shown in the text, which can be a logo or a photo sent from a phone.
 
 ## Setup

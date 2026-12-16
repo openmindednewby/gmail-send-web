@@ -26,18 +26,19 @@ const TYPE_BY_EXTENSION = new Map([
   ['jpeg', 'image/jpeg'],
   ['png', 'image/png'],
 ]);
-const USABLE_TYPES = new Set(TYPE_BY_EXTENSION.values());
+const TYPE_BY_DECLARED = new Map([
+  ['application/pdf', 'application/pdf'],
+  ['image/jpeg', 'image/jpeg'],
+  ['image/jpg', 'image/jpeg'],
+  ['image/png', 'image/png'],
+]);
 
 export function usableTypeOf(part: GmailPart): string | undefined {
   if (part.body?.size === 0) {
     return undefined;
   }
-  const declared = part.mimeType?.toLowerCase() ?? '';
-  if (USABLE_TYPES.has(declared)) {
-    return declared;
-  }
   const extension = part.filename?.split('.').pop()?.toLowerCase() ?? '';
-  return TYPE_BY_EXTENSION.get(extension);
+  return TYPE_BY_DECLARED.get(part.mimeType?.toLowerCase() ?? '') ?? TYPE_BY_EXTENSION.get(extension);
 }
 
 export function leafParts(part: GmailPart): readonly GmailPart[] {
