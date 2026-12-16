@@ -21,6 +21,8 @@ export interface GoogleOauth2 {
   initTokenClient: (config: {
     client_id: string;
     scope: string;
+    include_granted_scopes: boolean;
+    login_hint?: string;
     callback: (response: GoogleTokenResponse) => void;
     error_callback: (error: GoogleTokenError) => void;
   }) => GoogleTokenClient;
