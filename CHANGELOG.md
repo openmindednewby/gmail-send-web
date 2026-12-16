@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `createGmailReader({ clientId, mailbox })`: reads messages from given senders or to given recipients since a date, with their PDF, JPG and PNG attachments, through a `gmail.readonly` sign-in of its own.
+- Sign-in no longer adds permissions granted earlier to a new token (`include_granted_scopes: false`), so the sender's token covers `gmail.send` only.
+
 ## 0.2.0
 
 - `createGmailApiSender({ getToken, forgetToken })`: the same Gmail send, time limit and error kinds as `createGmailSender`, over a token the caller supplies, with no browser dependency (Node CLIs). `createGmailSender` now runs on it.

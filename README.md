@@ -19,19 +19,43 @@ const { messageId } = await sender.send({
 
 Call `prepare()` when the send screen opens: browsers block a sign-in popup that opens too long after the click, and otherwise the Google script loads in that gap.
 
+## Reading receipts
+
+```ts
+import { createGmailReader } from '@dloizides/gmail-send-web';
+
+const reader = createGmailReader({ clientId: 'your-id.apps.googleusercontent.com', mailbox: 'me@example.com' });
+const usedMailbox = await reader.signedInMailbox();
+
+for await (const message of reader.read({
+  senders: ['billing@supplier.example'],
+  recipients: ['me+receipts@example.com'],
+  since: new Date('2026-11-05T00:00:00Z'),
+})) {
+  await save(message);
+}
+```
+
+- The reader asks for `gmail.readonly` only and the sender for `gmail.send` only. Each has its own sign-in, and neither token carries the other's permission.
+- `mailbox` is a hint: the user can still pick another account, so compare it with `signedInMailbox()`.
+- `senders` and `recipients` take full addresses. Anything else, or no address at all, is refused before sign-in. Spam and trash are not searched.
+- Messages arrive one at a time, so what you saved stays when a later one fails.
+- `attachments` holds PDF, JPG and PNG files. `hasUsableAttachment` is false when there are none.
+- `message.id` plus `attachment.partId` identifies a file across reads. `inline` marks a picture shown in the text, which can be a logo or a photo sent from a phone.
+
 ## Setup
 
 Create an OAuth client of type Web application in Google Cloud and list your origin. The page's Content-Security-Policy needs `https://accounts.google.com` and `https://gmail.googleapis.com`.
 
 ## Errors
 
-`send` rejects with a `GmailSendError`. Its `kind` is a `GmailErrorKind`:
+`send` and the reader reject with a `GmailSendError`. Its `kind` is a `GmailErrorKind`:
 
 - `SignInExpired`: Gmail answered 401, or the sign-in was closed or ran out of time. Sending again signs in afresh.
 - `PopupBlocked`: the browser blocked the Google popup.
 - `Rejected`: Google refused it or an address is invalid. `status` holds the HTTP code when there is one.
-- `Network`: the Google sign-in script could not be loaded, so nothing was sent. Send again.
-- `UnknownOutcome`: the send request failed or timed out, Gmail answered 5xx, or the reply was unreadable or had no message id. The mail may have been sent, so check the Gmail Sent folder before retrying.
+- `Network`: the Google sign-in script could not be loaded, so nothing was sent. Send again. From the reader it also covers a dropped connection, a timeout, a Gmail 5xx and an unreadable reply; read again.
+- `UnknownOutcome` (sender only): the send request failed or timed out, Gmail answered 5xx, or the reply was unreadable or had no message id. The mail may have been sent, so check the Gmail Sent folder before retrying.
 
 ## Limits
 

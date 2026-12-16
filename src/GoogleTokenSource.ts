@@ -3,9 +3,10 @@ import { GmailSendError } from './GmailSendError';
 import { loadGoogleIdentity } from './googleIdentity';
 import type { GoogleOauth2, GoogleTokenClient, GoogleTokenError, GoogleTokenResponse } from './googleIdentity';
 
-const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
 const EXPIRY_MARGIN_MS = 60_000;
 const MS_PER_SECOND = 1000;
+const DEFAULT_SCRIPT_TIMEOUT_MS = 15_000;
+const DEFAULT_SIGN_IN_TIMEOUT_MS = 180_000;
 
 interface CachedToken {
   value: string;
@@ -21,6 +22,17 @@ interface PendingSignIn {
 export interface TokenSourceLimits {
   scriptTimeoutMs: number;
   signInTimeoutMs: number;
+}
+
+export interface GoogleSignInOptions {
+  clientId: string;
+  scriptTimeoutMs?: number;
+  signInTimeoutMs?: number;
+}
+
+export interface GoogleAccessRequest {
+  scope: string;
+  loginHint?: string;
 }
 
 function errorKindOf(type: string): GmailErrorKind {
@@ -39,6 +51,7 @@ export class GoogleTokenSource {
 
   constructor(
     private readonly clientId: string,
+    private readonly request: GoogleAccessRequest,
     private readonly limits: TokenSourceLimits,
   ) {}
 
@@ -83,7 +96,9 @@ export class GoogleTokenSource {
     const oauth2 = await this.loadLibrary();
     this.client ??= oauth2.initTokenClient({
       client_id: this.clientId,
-      scope: GMAIL_SEND_SCOPE,
+      scope: this.request.scope,
+      include_granted_scopes: false,
+      login_hint: this.request.loginHint,
       callback: (response) => this.handleResponse(response),
       error_callback: (error) => this.handleError(error),
     });
@@ -116,4 +131,11 @@ export class GoogleTokenSource {
     this.pending = null;
     return pending;
   }
+}
+
+export function createTokenSource(options: GoogleSignInOptions, request: GoogleAccessRequest): GoogleTokenSource {
+  return new GoogleTokenSource(options.clientId, request, {
+    scriptTimeoutMs: options.scriptTimeoutMs ?? DEFAULT_SCRIPT_TIMEOUT_MS,
+    signInTimeoutMs: options.signInTimeoutMs ?? DEFAULT_SIGN_IN_TIMEOUT_MS,
+  });
 }

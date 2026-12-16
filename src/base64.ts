@@ -19,6 +19,11 @@ export function wrapBase64(encoded: string): string {
   return lines.join(CRLF);
 }
 
+export function base64UrlToBytes(encoded: string): Uint8Array {
+  const binary = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
 export function asciiToBase64Url(ascii: string): string {
   return btoa(ascii).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
