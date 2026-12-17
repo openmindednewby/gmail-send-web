@@ -16,6 +16,7 @@ export type FailedAttachment = Omit<ReceivedAttachment, 'bytes'>;
 export interface ReceivedMessage {
   id: string;
   sender: MailAddress;
+  senderVerified: boolean;
   subject: string;
   receivedAt: Date;
   attachments: readonly ReceivedAttachment[];

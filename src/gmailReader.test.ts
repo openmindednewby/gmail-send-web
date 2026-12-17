@@ -149,6 +149,7 @@ describe('createGmailReader read', () => {
       {
         id: 'm1',
         sender: { name: 'Supplier', email: 'billing@supplier.example' },
+        senderVerified: false,
         subject: 'Subject m1',
         receivedAt: new Date(1794000000000),
         hasUsableAttachment: true,
@@ -194,6 +195,7 @@ describe('createGmailReader read', () => {
       {
         id: 'm1',
         sender: { name: 'Supplier', email: 'billing@supplier.example' },
+        senderVerified: false,
         subject: 'Subject m1',
         receivedAt: new Date(1794000000000),
         hasUsableAttachment: false,
