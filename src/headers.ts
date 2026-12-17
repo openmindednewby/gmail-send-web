@@ -95,3 +95,12 @@ export function dispositionHeader(filename: string): string {
 export function contentTypeValue(contentType: string): string {
   return singleLine(contentType);
 }
+
+const CONTENT_ID = /^[A-Za-z0-9._@-]{1,64}$/;
+
+export function contentIdHeader(cid: string): string {
+  if (!CONTENT_ID.test(cid)) {
+    throw new GmailSendError(GmailErrorKind.Rejected, 'The inline image id is not valid');
+  }
+  return `Content-ID: <${cid}>`;
+}

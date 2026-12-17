@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `MailMessage.html` and `MailMessage.inlineImages`: with `html`, the body is sent as `multipart/alternative` (plain text, HTML) inside `multipart/related` with each inline image (`Content-ID`, `Content-Disposition: inline`); attachments follow as before. Without `html` the message is byte-for-byte unchanged. `escapeHtml(text)` escapes user text before a caller puts it in HTML.
 - `createGmailReader({ clientId, mailbox })`: reads messages from given senders or to given recipients since a date, with their PDF, JPG and PNG attachments, through a `gmail.readonly` sign-in of its own. A file that cannot be downloaded is named in `failedAttachments`, and one bad message does not stop the rest.
 - Sign-in no longer adds permissions granted earlier to a new token (`include_granted_scopes: false`), so the sender's token covers `gmail.send` only.
 
