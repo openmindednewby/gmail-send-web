@@ -123,4 +123,30 @@ describe('isSenderVerified', () => {
 
     expect(verified).toBe(false);
   });
+
+  it.each([
+    ['a quoted ";" smuggling a fake dkim=pass', 'mx.google.com; dkim=fail reason="x; dkim=pass header.d=supplier.example x" header.d=supplier.example; dmarc=fail header.from=supplier.example'],
+    ['a nested comment', 'mx.google.com; dkim=pass (x (y) z) header.d=supplier.example'],
+    ['an unbalanced comment', 'mx.google.com; dkim=pass (x header.d=supplier.example'],
+    ['a backslash escape', 'mx.google.com; dkim=pass header.d=supplier.example\\; dmarc=fail header.from=supplier.example'],
+    ['dmarc=pass without header.from', 'mx.google.com; dmarc=pass (p=REJECT sp=REJECT dis=NONE)'],
+    ['header.d with stray characters', 'mx.google.com; dkim=pass header.d=@supplier.example header.s=s1'],
+    ['header.i with two @', 'mx.google.com; dkim=pass header.i=evil@mailer.example@supplier.example header.s=s1'],
+    ['header.d given twice', 'mx.google.com; dkim=pass header.d=mailer.example header.d=supplier.example'],
+    ['an spf=pass written in dkim form', 'mx.google.com; spf=pass header.d=supplier.example'],
+  ])('with %s, returns false', (_name, value) => {
+    const headers = [authenticationResults(value)];
+
+    const verified = isSenderVerified(headers, SUPPLIER);
+
+    expect(verified).toBe(false);
+  });
+
+  it('with dkim=pass and header.i naming a mailbox at the From domain, returns true', () => {
+    const headers = [authenticationResults('mx.google.com; dkim=pass header.i=billing@supplier.example header.s=s1 header.b=Ab12')];
+
+    const verified = isSenderVerified(headers, SUPPLIER);
+
+    expect(verified).toBe(true);
+  });
 });

@@ -2,7 +2,7 @@
 
 ## 0.4.0
 
-- `ReceivedMessage.senderVerified`: true only when Google's own `Authentication-Results` header (the top one, from `mx.google.com`) shows `dmarc=pass` for the From domain, or `dkim=pass` signed by the From domain or a parent of it. A missing, unparseable or failing result is false. Read from the message already fetched; no extra request.
+- `ReceivedMessage.senderVerified`: true only when Google's own `Authentication-Results` header (the top one, from `mx.google.com`) shows `dmarc=pass` for the From domain, or `dkim=pass` signed by the From domain or a parent of it. `dmarc=pass` needs `header.from` equal to the From domain. A header with a quote, a backslash, nested or unbalanced comments, a repeated or malformed property, or a `header.d` / `header.i` / `header.from` that is not a plain domain is false, as is a missing or failing result. Only dkim and dmarc results count. Read from the message already fetched; no extra request.
 
 ## 0.3.0
 
