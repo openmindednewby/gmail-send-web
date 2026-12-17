@@ -96,10 +96,11 @@ export function contentTypeValue(contentType: string): string {
   return singleLine(contentType);
 }
 
-const CONTENT_ID = /^[A-Za-z0-9._@-]{1,64}$/;
+const CONTENT_ID = /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$/;
+const MAX_CONTENT_ID = 62;
 
 export function contentIdHeader(cid: string): string {
-  if (!CONTENT_ID.test(cid)) {
+  if (cid.length > MAX_CONTENT_ID || !CONTENT_ID.test(cid)) {
     throw new GmailSendError(GmailErrorKind.Rejected, 'The inline image id is not valid');
   }
   return `Content-ID: <${cid}>`;

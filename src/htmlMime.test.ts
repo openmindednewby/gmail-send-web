@@ -20,10 +20,13 @@ const plain: MailMessage = {
   body: 'Hello\nThanks',
   attachments: [{ filename: 'invoice.pdf', contentType: 'application/pdf', bytes: pdf }],
 };
+const LONGEST_CID = 62;
+const CRLF_TEXT = String.fromCharCode(13, 10);
+const logoImage = { cid: 'logo@invoice', contentType: 'image/png', bytes: logo };
 const withHtml: MailMessage = {
   ...plain,
   html: '<p>Hello</p><img src="cid:logo@invoice">',
-  inlineImages: [{ cid: 'logo@invoice', contentType: 'image/png', bytes: logo }],
+  inlineImages: [logoImage],
 };
 
 function sha(bytes: Uint8Array | string): string {
@@ -47,6 +50,7 @@ describe('buildMimeMessage with html', () => {
     const alternative = related?.parts[0];
     expect(mediaType(root)).toBe('multipart/mixed');
     expect(related === undefined ? '' : mediaType(related)).toBe('multipart/related');
+    expect(related?.headers['content-type']).toContain('type="multipart/alternative"');
     expect(alternative?.parts.map(mediaType)).toEqual(['text/plain', 'text/html']);
     expect(alternative?.parts[0]?.body.toString('utf8')).toBe('Hello\r\nThanks');
     expect(alternative?.parts[1]?.body.toString('utf8')).toBe(withHtml.html);
@@ -91,6 +95,39 @@ describe('buildMimeMessage with html', () => {
 
   it('with a line break in a Content-ID, refuses the message', () => {
     const message = { ...withHtml, inlineImages: [{ cid: 'a\r\nX-Evil: 1', contentType: 'image/png', bytes: logo }] };
+
+    const error = thrownBy(() => buildMimeMessage(message));
+
+    expect(error).toBeInstanceOf(GmailSendError);
+    expect((error as GmailSendError).kind).toBe(GmailErrorKind.Rejected);
+  });
+
+  it('with the longest allowed Content-ID, keeps its header line to 76 chars', () => {
+    const cid = `${'a'.repeat(LONGEST_CID - 'x@invoice'.length)}x@invoice`;
+    const message = { ...withHtml, html: `<img src="cid:${cid}">`, inlineImages: [{ ...logoImage, cid }] };
+
+    const mime = buildMimeMessage(message);
+
+    const line = mime.split(CRLF_TEXT).find((candidate) => candidate.startsWith('Content-ID:')) ?? '';
+    expect(line).toBe(`Content-ID: <${cid}>`);
+    expect(line.length).toBeLessThanOrEqual(MAX_LINE);
+  });
+
+  it.each([
+    ['one char past the longest', `${'a'.repeat(LONGEST_CID + 1 - 'x@invoice'.length)}x@invoice`, 'image/png'],
+    ['no local@domain form', 'logo', 'image/png'],
+    ['a type that is not an image', 'logo@invoice', 'text/html'],
+  ])('with an inline image having %s, refuses the message', (_case, cid, contentType) => {
+    const message = { ...withHtml, html: `<img src="cid:${cid}">`, inlineImages: [{ cid, contentType, bytes: logo }] };
+
+    const error = thrownBy(() => buildMimeMessage(message));
+
+    expect(error).toBeInstanceOf(GmailSendError);
+    expect((error as GmailSendError).kind).toBe(GmailErrorKind.Rejected);
+  });
+
+  it('with an inline image the html never names, refuses the message', () => {
+    const message = { ...withHtml, html: '<p>Hello</p>' };
 
     const error = thrownBy(() => buildMimeMessage(message));
 

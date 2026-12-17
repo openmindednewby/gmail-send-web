@@ -1,4 +1,6 @@
 import { bytesToBase64, CRLF, wrapBase64 } from './base64';
+import { GmailErrorKind } from './GmailErrorKind';
+import { GmailSendError } from './GmailSendError';
 import { addressHeader, contentIdHeader, contentTypeValue, dispositionHeader, headerText } from './headers';
 import type { MailAttachment, MailInlineImage, MailMessage } from './mailTypes';
 
@@ -29,7 +31,14 @@ function attachmentPart(attachment: MailAttachment): string[] {
   ];
 }
 
-function inlineImagePart(image: MailInlineImage): string[] {
+function assertInlineImage(image: MailInlineImage, html: string): void {
+  if (!/^image\/[A-Za-z0-9.+-]+$/.test(image.contentType) || !html.includes(`cid:${image.cid}`)) {
+    throw new GmailSendError(GmailErrorKind.Rejected, 'The inline image is not an image named by the html');
+  }
+}
+
+function inlineImagePart(image: MailInlineImage, html: string): string[] {
+  assertInlineImage(image, html);
   return [
     `Content-Type: ${contentTypeValue(image.contentType)}`,
     ENCODING_HEADER,
@@ -44,8 +53,9 @@ function delimited(boundary: string, parts: readonly string[][]): string[] {
   return [...parts.flatMap((part) => [`--${boundary}`, ...part]), `--${boundary}--`];
 }
 
-function multipartPart(subtype: string, boundary: string, parts: readonly string[][]): string[] {
-  return [`Content-Type: multipart/${subtype};`, ` boundary="${boundary}"`, '', ...delimited(boundary, parts)];
+function multipartPart(subtype: string, boundary: string, parts: readonly string[][], rootType?: string): string[] {
+  const typeLine = rootType === undefined ? [] : [` type="${rootType}";`];
+  return [`Content-Type: multipart/${subtype};`, ...typeLine, ` boundary="${boundary}"`, '', ...delimited(boundary, parts)];
 }
 
 function bodyPart(message: MailMessage, html: string): string[] {
@@ -57,7 +67,8 @@ function bodyPart(message: MailMessage, html: string): string[] {
   if (images.length === 0) {
     return alternative;
   }
-  return multipartPart('related', RELATED_BOUNDARY, [alternative, ...images.map(inlineImagePart)]);
+  const imageParts = images.map((image) => inlineImagePart(image, html));
+  return multipartPart('related', RELATED_BOUNDARY, [alternative, ...imageParts], 'multipart/alternative');
 }
 
 function topHeaders(message: MailMessage): string[] {
