@@ -5,6 +5,7 @@ import type { GmailPart, GmailPartBody } from './gmailParts';
 import type { GmailRequests } from './gmailRequest';
 import { GmailSendError } from './GmailSendError';
 import type { FailedAttachment, ReceivedAttachment, ReceivedMessage } from './readerTypes';
+import { isSenderVerified } from './senderAuth';
 
 const FORBIDDEN = 403;
 const TOO_MANY_REQUESTS = 429;
@@ -98,9 +99,11 @@ export async function receivedMessage(requests: GmailRequests, id: string): Prom
   const payload = present(message.payload);
   const receivedAt = new Date(Number(present(message.internalDate)));
   const { attachments, failedAttachments } = await downloadsOf(requests, id, payload);
+  const sender = parseAddress(headerOf(payload, 'from'));
   return {
     id,
-    sender: parseAddress(headerOf(payload, 'from')),
+    sender,
+    senderVerified: isSenderVerified(payload.headers ?? [], sender.email),
     subject: headerOf(payload, 'subject'),
     receivedAt,
     attachments,
