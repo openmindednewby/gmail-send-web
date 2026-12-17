@@ -9,6 +9,12 @@ export interface MailAttachment {
   bytes: Uint8Array;
 }
 
+export interface MailInlineImage {
+  cid: string;
+  contentType: string;
+  bytes: Uint8Array;
+}
+
 export interface MailMessage {
   from: MailAddress;
   to: readonly MailAddress[];
@@ -16,6 +22,8 @@ export interface MailMessage {
   subject: string;
   body: string;
   attachments?: readonly MailAttachment[];
+  html?: string;
+  inlineImages?: readonly MailInlineImage[];
 }
 
 export interface MailSendResult {
