@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- `GmailReader.getToken()`: the reader's own `gmail.readonly` token, from the same sign-in `read` and `signedInMailbox` use. A live cached token is returned with no new prompt; Google is asked only when there is none or it has expired. For a caller that relays Gmail reads through its own server. Additive: the token source stays internal.
+
 ## 0.6.0
 
 - `ReceivedMessage.text` and `ReceivedMessage.html`: the plain text and HTML body of a received mail, decoded by the part charset (UTF-8 when unnamed or unknown). Body parts are `text/plain` / `text/html` leaves with no filename and no `attachment` disposition; several are joined by a line break. A body Gmail holds as an attachment is downloaded with the same time limit as a file; a part over 2 MB, or one that cannot be read, is left out (empty string). Additive: no field renamed; attachments are read as before.

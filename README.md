@@ -38,6 +38,7 @@ for await (const message of reader.read({
 
 - The reader asks for `gmail.readonly` only and the sender for `gmail.send` only. Each has its own sign-in, and neither token carries the other's permission.
 - `mailbox` is a hint: the user can still pick another account, so compare it with `signedInMailbox()`.
+- `getToken()` returns the reader's `gmail.readonly` token for a caller that relays reads through its own server. It reuses a live token and signs in only when there is none or it has expired.
 - `senders` and `recipients` take full addresses. Anything else, or no address at all, is refused before sign-in. Spam and trash are not searched.
 - Long address lists are searched in several requests. A message found by more than one is given once.
 - Messages arrive one at a time, so what you saved stays when a later one fails. One unreadable message does not stop the rest: `read` goes on and rejects at the end. Three in a row, a refusal for quota or permission, or an expired sign-in stop it at once.

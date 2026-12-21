@@ -20,6 +20,8 @@ export interface GmailReader {
   prepare: () => Promise<void>;
   signedInMailbox: () => Promise<string>;
   read: (search: GmailSearch) => AsyncGenerator<ReceivedMessage, void, undefined>;
+  /** Returns the reader's gmail.readonly token, reusing the cached one and signing in only when needed. */
+  getToken: () => Promise<string>;
 }
 
 interface MessagePage {
@@ -116,5 +118,6 @@ export function createGmailReader(options: GmailReaderOptions): GmailReader {
       const token = await tokens.startSession();
       yield* readMessages(readRequests(tokens, () => tokens.sameSession(token), options.requestTimeoutMs), queries);
     },
+    getToken: (): Promise<string> => tokens.getToken(),
   };
 }
