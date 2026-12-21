@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- `ReceivedMessage.text` and `ReceivedMessage.html`: the plain text and HTML body of a received mail, decoded by the part charset (UTF-8 when unnamed or unknown). Body parts are `text/plain` / `text/html` leaves with no filename and no `attachment` disposition; several are joined by a line break. A body Gmail holds as an attachment is downloaded with the same time limit as a file; a part over 2 MB, or one that cannot be read, is left out (empty string). Additive: no field renamed; attachments are read as before.
+
 ## 0.5.0
 
 - `ReceivedMessage.senderVerified`: a quoted value that Gmail writes in `Authentication-Results` (`header.b="..."` holding a `/`, `smtp.mailfrom="bounces+...@..."`) no longer makes the whole header false. A quoted string with no `;`, `(`, `)`, `"` or backslash inside is read as one opaque token; any other quote or backslash still makes the header false. Measured on 97 real Gmail-received mails from stripe.com, mail.anthropic.com and email.anthropic.com: all now true; a From at anthropic.com with only a stripe.com signature stays false.

@@ -22,4 +22,6 @@ export interface ReceivedMessage {
   attachments: readonly ReceivedAttachment[];
   failedAttachments: readonly FailedAttachment[];
   hasUsableAttachment: boolean;
+  text: string;
+  html: string;
 }

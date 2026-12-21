@@ -153,6 +153,8 @@ describe('createGmailReader read', () => {
         subject: 'Subject m1',
         receivedAt: new Date(1794000000000),
         hasUsableAttachment: true,
+        text: 'hi',
+        html: '',
         failedAttachments: [],
         attachments: [
           { partId: '1', filename: 'bill.pdf', contentType: 'application/pdf', inline: false, bytes },
@@ -199,6 +201,8 @@ describe('createGmailReader read', () => {
         subject: 'Subject m1',
         receivedAt: new Date(1794000000000),
         hasUsableAttachment: false,
+        text: 'hi',
+        html: '',
         attachments: [],
         failedAttachments: [],
       },

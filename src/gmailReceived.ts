@@ -1,4 +1,5 @@
 import { base64UrlToBytes } from './base64';
+import { bodyOf } from './gmailBody';
 import { GmailErrorKind } from './GmailErrorKind';
 import { headerOf, isInline, leafParts, parseAddress, usableTypeOf } from './gmailParts';
 import type { GmailPart, GmailPartBody } from './gmailParts';
@@ -99,6 +100,7 @@ export async function receivedMessage(requests: GmailRequests, id: string): Prom
   const payload = present(message.payload);
   const receivedAt = new Date(Number(present(message.internalDate)));
   const { attachments, failedAttachments } = await downloadsOf(requests, id, payload);
+  const { text, html } = await bodyOf(payload, (part) => bytesOrNull(requests, id, part.body));
   const sender = parseAddress(headerOf(payload, 'from'));
   return {
     id,
@@ -109,5 +111,7 @@ export async function receivedMessage(requests: GmailRequests, id: string): Prom
     attachments,
     failedAttachments,
     hasUsableAttachment: attachments.length + failedAttachments.length > 0,
+    text,
+    html,
   };
 }
