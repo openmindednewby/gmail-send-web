@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- `ReceivedMessage.senderVerified`: a quoted value that Gmail writes in `Authentication-Results` (`header.b="..."` holding a `/`, `smtp.mailfrom="bounces+...@..."`) no longer makes the whole header false. A quoted string with no `;`, `(`, `)`, `"` or backslash inside is read as one opaque token; any other quote or backslash still makes the header false. Measured on 97 real Gmail-received mails from stripe.com, mail.anthropic.com and email.anthropic.com: all now true; a From at anthropic.com with only a stripe.com signature stays false.
+
 ## 0.4.0
 
 - `ReceivedMessage.senderVerified`: true only when Google's own `Authentication-Results` header (the top one, from `mx.google.com`) shows `dmarc=pass` for the From domain, or `dkim=pass` signed by the From domain or a parent of it. `dmarc=pass` needs `header.from` equal to the From domain. A header with a quote, a backslash, nested or unbalanced comments, a repeated or malformed property, or a `header.d` / `header.i` / `header.from` that is not a plain domain is false, as is a missing or failing result. Only dkim and dmarc results count. Read from the message already fetched; no extra request.

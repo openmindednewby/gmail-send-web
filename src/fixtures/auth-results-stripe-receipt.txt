@@ -1,0 +1,5 @@
+mx.google.com;
+       dkim=pass header.i=@stripe.com header.s=qwdu5i442cpi2twyvw6abpgxgtxmt7x7 header.b="Ab/Cd12";
+       dkim=pass header.i=@amazonses.com header.s=6gbrjpgwjskckoa6a5zn6fwqkn67xbtw header.b=AbCd12;
+       spf=pass (google.com: domain of 0100018383c98736-c3420cb5-a40a-4095-b349-fde8a5ecd057-000000@bounce.stripe.com designates 54.240.67.77 as permitted sender) smtp.mailfrom=0100018383c98736-c3420cb5-a40a-4095-b349-fde8a5ecd057-000000@bounce.stripe.com;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=stripe.com

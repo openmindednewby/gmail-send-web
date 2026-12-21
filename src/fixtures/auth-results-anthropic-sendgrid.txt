@@ -1,0 +1,5 @@
+mx.google.com;
+       dkim=pass header.i=@mail.anthropic.com header.s=s1 header.b="Ab/Cd12";
+       dkim=pass header.i=@sendgrid.info header.s=smtpapi header.b=AbCd12;
+       spf=pass (google.com: domain of bounces+31859940-1953-user=example.com@em9672.mail.anthropic.com designates 168.245.100.91 as permitted sender) smtp.mailfrom="bounces+31859940-1953-user=example.com@em9672.mail.anthropic.com";
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=mail.anthropic.com

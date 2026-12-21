@@ -9,6 +9,8 @@ const MIN_LABELS = 2;
 const LABEL_CHARS = /^[a-z0-9-]+$/;
 const LOCAL_PART_CHARS = /^[a-z0-9._+=-]*$/;
 const UNSAFE_CHARS = /["\\]/;
+const PLAIN_QUOTED_STRING = /"[^"\\;()]*"/g;
+const QUOTED_PLACEHOLDER = 'quoted';
 
 interface AuthResult {
   method: string;
@@ -55,7 +57,8 @@ function resultOf(statement: string): AuthResult[] {
 }
 
 function googleResults(headers: readonly GmailHeader[]): readonly AuthResult[] {
-  const value = headers.find((header) => header.name.toLowerCase() === RESULTS_HEADER)?.value ?? '';
+  const raw = headers.find((header) => header.name.toLowerCase() === RESULTS_HEADER)?.value ?? '';
+  const value = raw.replace(PLAIN_QUOTED_STRING, QUOTED_PLACEHOLDER);
   if (UNSAFE_CHARS.test(value) || !hasFlatComments(value)) {
     return [];
   }

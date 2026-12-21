@@ -1,0 +1,5 @@
+mx.google.com;
+       dkim=pass header.i=@email.anthropic.com header.s=mx header.b=AbCd12;
+       dkim=pass header.i=@mailgun.org header.s=mg header.b=AbCd12;
+       spf=pass (google.com: domain of bounce+314d6b.63db81-user=example.com@email.anthropic.com designates 204.220.170.140 as permitted sender) smtp.mailfrom="bounce+314d6b.63db81-user=example.com@email.anthropic.com";
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=anthropic.com

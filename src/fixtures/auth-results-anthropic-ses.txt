@@ -1,0 +1,5 @@
+mx.google.com;
+       dkim=pass header.i=@mail.anthropic.com header.s=yohnvyl26auq6wl5gfotvboce7s4vqns header.b="Ab/Cd12";
+       dkim=pass header.i=@amazonses.com header.s=224i4yxa5dv7c2xz3womw6peuasteono header.b=AbCd12;
+       spf=pass (google.com: domain of 0100019d770eaf93-ba16eaec-10fe-4285-ac07-278e9b5ca55a-000000@bounce.mail.anthropic.com designates 54.240.42.184 as permitted sender) smtp.mailfrom=0100019d770eaf93-ba16eaec-10fe-4285-ac07-278e9b5ca55a-000000@bounce.mail.anthropic.com;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=mail.anthropic.com
